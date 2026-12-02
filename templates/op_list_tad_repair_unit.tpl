@@ -13,7 +13,7 @@
         <tbody>
             <{foreach from=$all_content item=unit}>
             <tr>
-                <td><a href="../index.php?unit_sn=<{$unit.unit_sn}>"><{$unit.unit_title}></a></td>
+                <td><a href="../index.php?unit_menu_sn=<{$unit.unit_sn}>"><{$unit.unit_title}></a></td>
                 <td><{$unit.unit_admin_list}></td>
                 <td>
             <a href="unit.php?op=tad_repair_unit_form&unit_sn=<{$unit.unit_sn}>" class="btn btn-sm btn-xs btn-warning" aria-label="<{$smarty.const._TAD_EDIT}> <{$unit.unit_title}>"><i class="fa fa-pencil" aria-hidden="true"></i>  <{$smarty.const._TAD_EDIT}></a>

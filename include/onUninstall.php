@@ -1,4 +1,5 @@
 <?php
+defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 function xoops_module_uninstall_tad_repair(&$module)
 {

@@ -2,27 +2,30 @@
 <h2 class="sr-only visually-hidden">List Repair</h2>
 
 <div class="row">
-  <div class="col-sm-6">
-    <form action="index.php" method="get" id="myForm" class="form-horizontal"  role="form">
+  <div class="col-sm-8">
+    <form action="index.php" method="get" id="myForm" class="form-horizontal" role="form">
       <div class="form-group row mb-3">
-        <div class="col-sm-6">
-          <label for="unit_menu_sn" id="select_hint_unit_menu_sn" class="sr-only visually-hidden"><{$smarty.const._MD_TADREPAIR_JUMP_TO}><{$smarty.const._MD_TADREPAIR_UNIT_SN}></label>
-          <{html_options id='unit_menu_sn' aria-describedby="select_hint_unit_menu_sn" name='unit_menu_sn' title="`$smarty.const._MD_TADREPAIR_JUMP_TO``$smarty.const._MD_TADREPAIR_UNIT_SN`" options=$unit_menu  selected=$def_unit_menu_sn  class="form-control form-select" onchange="submit();"}>
+        <div class="col-sm-5">
+          <label for="unit_menu_sn" class="sr-only visually-hidden"><{$smarty.const._MD_TADREPAIR_UNIT_SN}></label>
+          <{html_options id='unit_menu_sn' name='unit_menu_sn' title=$smarty.const._MD_TADREPAIR_UNIT_SN options=$unit_menu selected=$def_unit_menu_sn class="form-control form-select"}>
         </div>
-        <div class="col-sm-6">
-          <label for="fixed_status" id="select_hint_fixed_status" class="sr-only visually-hidden"><{$smarty.const._MD_TADREPAIR_JUMP_TO}><{$smarty.const._MD_TADREPAIR_FIXED_STATUS}></label>
-          <{html_options id='fixed_status' aria-describedby="select_hint_fixed_status" name='fixed_status' title="`$smarty.const._MD_TADREPAIR_JUMP_TO``$smarty.const._MD_TADREPAIR_FIXED_STATUS`" options=$fixed_status_list selected=$def_fixed_status  class="form-control form-select" onchange="submit();"}>
+        <div class="col-sm-5">
+          <label for="fixed_status" class="sr-only visually-hidden"><{$smarty.const._MD_TADREPAIR_FIXED_STATUS}></label>
+          <{html_options id='fixed_status' name='fixed_status' title=$smarty.const._MD_TADREPAIR_FIXED_STATUS options=$fixed_status_list selected=$def_fixed_status class="form-control form-select"}>
+        </div>
+        <div class="col-sm-2">
+          <button type="submit" class="btn btn-primary text-nowrap"><{$smarty.const._MD_TADREPAIR_FILTER|default:$smarty.const._SUBMIT}></button>
         </div>
       </div>
     </form>
   </div>
 
-  <div class="col-sm-6">
+  <div class="col-sm-4">
     <form action="excel.php" method="post" class="form-horizontal" role="form">
       <div class="form-group row mb-3">
         <div class="col-sm-6">
-          <label for="ym" id="select_hint_ym" class="sr-only visually-hidden"><{$smarty.const._MD_TADREPAIR_JUMP_TO}><{$smarty.const._MD_TADREPAIR_REPORT}></label>
-          <select id="ym" aria-describedby="select_hint_ym" name="ym" class="form-control form-select" title="<{$smarty.const._MD_TADREPAIR_JUMP_TO}><{$smarty.const._MD_TADREPAIR_REPORT}>">
+          <label for="ym" class="sr-only visually-hidden"><{$smarty.const._MD_TADREPAIR_REPORT}></label>
+          <select id="ym" name="ym" class="form-control form-select" title="<{$smarty.const._MD_TADREPAIR_REPORT}>">
             <{foreach item=report from=$repair_ym}>
               <option value="<{$report.ym}>"><{$report.ym}></option>
             <{/foreach}>
@@ -47,36 +50,34 @@
         <caption class="sr-only visually-hidden"><{$smarty.const._MD_TADREPAIR_HOME}></caption>
         <thead>
         <tr>
-          <{if 'repair_date'|in_array:$show_cols}>
+          <{if $col_show.repair_date|default:false}>
             <th nowrap data-hide="phone" scope="col"><{$smarty.const._MD_TADREPAIR_REPAIR_DATE}></th>
           <{/if}>
             <th nowrap data-class="expand" scope="col"><{$smarty.const._MD_TADREPAIR_REPAIR_TITLE}></th>
 
-          <{if 'repair_place'|in_array:$unuse_cols}>
-          <{elseif 'repair_place'|in_array:$show_cols and 'repair_place'|in_array:$unuse_cols}>
+          <{if $col_show.repair_place|default:false}>
             <th nowrap data-hide="phone" scope="col"><{$smarty.const._MD_TADREPAIR_PLACE}></th>
           <{/if}>
 
-          <{if 'repair_uid'|in_array:$show_cols}>
+          <{if $col_show.repair_uid|default:false}>
             <th nowrap data-hide="phone" scope="col"><{$smarty.const._MD_TADREPAIR_REPAIR_UID}></th>
           <{/if}>
-          <{if 'unit_sn'|in_array:$show_cols}>
+
+          <{if $col_show.unit_sn|default:false}>
             <th nowrap data-hide="phone" scope="col"><{$smarty.const._MD_TADREPAIR_UNIT}></th>
           <{/if}>
 
-
-          <{if 'repair_status'|in_array:$unuse_cols}>
-          <{elseif 'repair_status'|in_array:$show_cols and 'repair_status'|in_array:$unuse_cols}>
+          <{if $col_show.repair_status|default:false}>
             <th nowrap data-hide="phone" scope="col"><{$smarty.const._MD_TADREPAIR_REPAIR_STATUS2}></th>
           <{/if}>
 
-          <{if 'fixed_uid'|in_array:$show_cols}>
+          <{if $col_show.fixed_uid|default:false}>
             <th nowrap data-hide="phone" scope="col"><{$smarty.const._MD_TADREPAIR_FIXED_UID}></th>
           <{/if}>
-          <{if 'fixed_date'|in_array:$show_cols}>
+          <{if $col_show.fixed_date|default:false}>
             <th nowrap data-hide="phone" scope="col"><{$smarty.const._MD_TADREPAIR_FIXED_DATE}></th>
           <{/if}>
-          <{if 'fixed_status'|in_array:$show_cols}>
+          <{if $col_show.fixed_status|default:false}>
             <th scope="col"><{$smarty.const._MD_TADREPAIR_FIXED_STATUS2}></th>
           <{/if}>
 
@@ -86,35 +87,38 @@
         <tbody>
         <{foreach item=repair from=$content}>
           <tr>
-          <{if 'repair_date'|in_array:$show_cols}>
+          <{if $col_show.repair_date|default:false}>
             <td nowrap><{$repair.repair_date}></td>
           <{/if}>
             <td><span class="badge badge-success bg-success"><{$repair.repair_sn}></span> <{$repair.repair_title}></td>
 
-          <{if 'repair_place'|in_array:$unuse_cols}>
-          <{elseif 'repair_place'|in_array:$show_cols and 'repair_place'|in_array:$unuse_cols}>
+          <{if $col_show.repair_place|default:false}>
             <td nowrap><{$repair.repair_place}></td>
           <{/if}>
-          <{if 'repair_uid'|in_array:$show_cols}>
+          <{if $col_show.repair_uid|default:false}>
             <td nowrap><{$repair.repair_name}></td>
           <{/if}>
-          <{if 'unit_sn'|in_array:$show_cols}>
+          <{if $col_show.unit_sn|default:false}>
             <td nowrap><{$repair.unit_title}></td>
           <{/if}>
 
-
-          <{if 'repair_status'|in_array:$unuse_cols}>
-          <{elseif 'repair_status'|in_array:$show_cols and 'repair_status'|in_array:$unuse_cols}>
+          <{if $col_show.repair_status|default:false}>
             <td nowrap><{$repair.repair_status}></td>
           <{/if}>
 
-          <{if 'fixed_uid'|in_array:$show_cols}>
-            <td nowrap><{$repair.fixed_name}></td>
+          <{if $col_show.fixed_uid|default:false}>
+            <td nowrap>
+              <{if $xoops_isuser|default:false}>
+                <{$repair.fixed_name|default:''}>
+              <{else}>
+                僅登入後可見
+              <{/if}>
+            </td>
           <{/if}>
-          <{if 'fixed_date'|in_array:$show_cols}>
+          <{if $col_show.fixed_date|default:false}>
             <td nowrap><{$repair.fixed_date}></td>
           <{/if}>
-          <{if 'fixed_status'|in_array:$show_cols}>
+          <{if $col_show.fixed_status|default:false}>
             <td nowrap><{$repair.fixed_status}></td>
           <{/if}>
           </tr>

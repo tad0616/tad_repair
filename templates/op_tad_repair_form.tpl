@@ -8,16 +8,15 @@
           <{$smarty.const._MD_TADREPAIR_REPAIR_TITLE}>
         </label>
         <div class="col-sm-10">
-        <{if 'repair_content'|in_array:$unuse_cols}>
-          <textarea name="repair_title" rows=4 class="form-control validate[required] col-sm-12" id="repair_title" placeholder="<{$smarty.const._MD_TADREPAIR_REPAIR_TITLE}>"><{$repair_title|default:''}></textarea>
-        <{else}>
+        <{if $use_repair_content|default:true}>
           <input type="text" name="repair_title" placeholder="<{$smarty.const._MD_TADREPAIR_REPAIR_TITLE}>" value="<{$repair_title|default:''}>" id="repair_title" class="form-control validate[required]">
+        <{else}>
+          <textarea name="repair_title" rows=4 class="form-control validate[required] col-sm-12" id="repair_title" placeholder="<{$smarty.const._MD_TADREPAIR_REPAIR_TITLE}>"><{$repair_title|default:''}></textarea>
         <{/if}>
         </div>
       </div>
 
-      <{if 'repair_content'|in_array:$unuse_cols}>
-      <{else}>
+      <{if $use_repair_content|default:true}>
         <div class="form-group row mb-3">
           <label for="repair_content" class="col-sm-2 col-form-label text-sm-right  text-sm-end control-label">
             <{$smarty.const._MD_TADREPAIR_REPAIR_CONTENT}>
@@ -42,8 +41,7 @@
     </div>
     <div class="col-sm-4">
 
-      <{if 'repair_place'|in_array:$unuse_cols}>
-      <{else}>
+      <{if $use_repair_place|default:true}>
         <!--地點-->
         <div class="form-group row mb-3">
           <label for="repair_place" class="col-sm-4 col-form-label text-sm-right  text-sm-end control-label">
@@ -69,8 +67,7 @@
         </div>
       </div>
 
-      <{if 'repair_status'|in_array:$unuse_cols}>
-      <{else}>
+      <{if $use_repair_status|default:true}>
         <!--嚴重程度-->
         <div class="form-group row mb-3">
           <label for="repair_status" class="col-sm-4 col-form-label text-sm-right  text-sm-end control-label">
@@ -88,6 +85,7 @@
       <div class="row text-center">
         <input type="hidden" name="repair_sn" value="<{$repair_sn|default:''}>">
         <input type="hidden" name="op" value="<{$op|default:''}>">
+        <{$xoops_token|default:''}>
         <button type="submit" class="btn btn-primary" aria-label="<{$smarty.const._SUBMIT}>"><{$smarty.const._SUBMIT}></button>
       </div>
 

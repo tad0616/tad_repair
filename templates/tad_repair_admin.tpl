@@ -5,8 +5,10 @@
 </div>
 
 <script type="text/javascript">
+<{literal}>
   $(document).ready(function(){
       $('[data-toggle="tooltip"]').tooltip();
       $('[data-bs-toggle="tooltip"]').tooltip();
   });
+<{/literal}>
 </script>

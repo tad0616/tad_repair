@@ -70,6 +70,7 @@
     <div class="col-sm-6">
       <input type="hidden" name="repair_sn" value="<{$repair_sn|default:''}>">
       <input type="hidden" name="op" value="update_tad_fixed">
+      <{$xoops_token|default:''}>
       <button type="submit" class="btn btn-primary" aria-label="<{$smarty.const._SUBMIT}>"><{$smarty.const._SUBMIT}></button>
     </div>
   </div>

@@ -2,6 +2,8 @@
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tad_repair\Update;
 
+defined('XOOPS_ROOT_PATH') || exit('Restricted access');
+
 if (!class_exists('XoopsModules\Tadtools\Utility')) {
     require XOOPS_ROOT_PATH . '/modules/tadtools/preloads/autoloader.php';
 }
@@ -35,6 +37,14 @@ function xoops_module_update_tad_repair(&$module, $old_version)
     //新增檔案欄位
     if (Update::chk_fc_tag()) {
         Update::go_fc_tag();
+    }
+
+    //補齊查詢索引
+    if (Update::chk_idx_repair_date()) {
+        Update::go_idx_repair_date();
+    }
+    if (Update::chk_idx_files_col()) {
+        Update::go_idx_files_col();
     }
 
     return true;

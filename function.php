@@ -1,68 +1,79 @@
 <?php
 use XoopsModules\Tadtools\Utility;
 
+defined('XOOPS_ROOT_PATH') || exit('Restricted access');
+
 /********************* 自訂函數 *********************/
 /**
  * @param string $name
- * @return mixed
+ * @return array
  */
 //取得顏色陣列
 function get_color($name = '')
 {
     global $xoopsConfig;
-    require_once __DIR__ . "/language/{$xoopsConfig['language']}/modinfo.php";
+    $lang = isset($xoopsConfig['language']) ? $xoopsConfig['language'] : 'tchinese_utf8';
+    require_once __DIR__ . "/language/{$lang}/modinfo.php";
     $default = ('fixed_status' === $name) ? constant('_MI_TADREPAIR_FIXED_STATUS_VAL') : constant('_MI_TADREPAIR_REPAIR_STATUS_VAL');
 
-    $def_arr = mk_arr(explode(';', $default));
-    // die(var_export($def_arr));
+    $def_arr       = mk_arr(explode(';', $default));
+    $def_color_arr = [];
     foreach ($def_arr as $color => $item) {
         $def_color_arr[$item] = $color;
     }
-    // die(var_export($def_color_arr));
-    $arr = mc2arr($name, '', false, 'return');
-    // die(var_export($arr));
+
+    $arr       = mc2arr($name, '', false, 'return');
+    $color_arr = [];
     foreach ($arr as $color => $item) {
-        $color_arr[$item] = (is_numeric($color) or $color == $item) ? $def_color_arr[$item] : $color;
+        $color_arr[$item] = (is_numeric($color) || $color == $item) ? ($def_color_arr[$item] ?? '') : $color;
     }
 
     return $color_arr;
 }
 
-function SendEmail($uid = '', $title = '', $content = '')
+function SendEmail($uid = 0, $title = '', $content = '')
 {
     global $xoopsDB, $xoopsModuleConfig;
+    $uid = (int) $uid;
     if (empty($uid)) {
-        return;
+        return '';
     }
     $msg = '';
-    if ($xoopsModuleConfig['can_send_mail']) {
-        $sql = 'SELECT `email` FROM `' . $xoopsDB->prefix('users') . '` WHERE `uid`=?';
+    if (!empty($xoopsModuleConfig['can_send_mail'])) {
+        $sql    = 'SELECT `email` FROM `' . $xoopsDB->prefix('users') . '` WHERE `uid`=?';
         $result = Utility::query($sql, 'i', [$uid]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-        list($email) = $xoopsDB->fetchRow($result);
+        $row = $xoopsDB->fetchRow($result);
+        if (!$row || empty($row[0])) {
+            return '';
+        }
+        $email = $row[0];
 
-        $xoopsMailer = getMailer();
+        $xoopsMailer                           = getMailer();
         $xoopsMailer->multimailer->ContentType = 'text/html';
         $xoopsMailer->addHeaders('MIME-Version: 1.0');
-        $headers = '';
-        $sendMail = $xoopsMailer->sendMail($email, $title, $content, $headers);
+        $headers   = '';
+        $sendMail  = $xoopsMailer->sendMail($email, $title, $content, $headers);
         $getErrors = $xoopsMailer->getErrors(true);
 
         $msg .= $sendMail ? sprintf(_MD_TADREPAIR_MAIL_OK, $title, $email) : sprintf(_MD_TADREPAIR_MAIL_FAIL, $title, $email) . $getErrors;
 
         return $msg;
     }
+
+    return '';
 }
 
 //取得tad_repair_unit
 function get_tad_repair_unit_list()
 {
     global $xoopsDB;
-    $sql = 'SELECT `unit_sn`, `unit_title` FROM `' . $xoopsDB->prefix('tad_repair_unit') . '` ORDER BY `unit_sn`';
+    $sql    = 'SELECT `unit_sn`, `unit_title` FROM `' . $xoopsDB->prefix('tad_repair_unit') . '` ORDER BY `unit_sn`';
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
+    $list = [];
     while (list($unit_sn, $unit_title) = $xoopsDB->fetchRow($result)) {
-        $list[$unit_sn] = $unit_title;
+        $list[(int) $unit_sn] = $unit_title;
     }
 
     return $list;
@@ -72,17 +83,18 @@ function get_tad_repair_unit_list()
 function unit_admin_arr()
 {
     global $xoopsDB;
-    $sql = 'SELECT * FROM `' . $xoopsDB->prefix('tad_repair_unit') . '`';
+    $sql    = 'SELECT * FROM `' . $xoopsDB->prefix('tad_repair_unit') . '`';
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $unit_admin_arr = [];
     while (false !== ($data = $xoopsDB->fetchArray($result))) {
-        foreach ($data as $k => $v) {
-            $$k = $v;
-        }
-        $unit_admin_uid = explode(',', $unit_admin);
+        $unit_sn        = (int) $data['unit_sn'];
+        $unit_admin_uid = explode(',', (string) $data['unit_admin']);
         foreach ($unit_admin_uid as $uid) {
-            $unit_admin_arr[$unit_sn][] = (int) $uid;
+            $uid = (int) trim($uid);
+            if ($uid > 0) {
+                $unit_admin_arr[$unit_sn][] = $uid;
+            }
         }
     }
 
@@ -90,29 +102,31 @@ function unit_admin_arr()
 }
 
 //以流水號取得某筆tad_repair資料
-function get_tad_repair($repair_sn = '')
+function get_tad_repair($repair_sn = 0)
 {
     global $xoopsDB;
+    $repair_sn = (int) $repair_sn;
     if (empty($repair_sn)) {
-        return;
+        return [];
     }
 
-    $sql = 'SELECT * FROM `' . $xoopsDB->prefix('tad_repair') . '` WHERE `repair_sn` = ?';
+    $sql    = 'SELECT * FROM `' . $xoopsDB->prefix('tad_repair') . '` WHERE `repair_sn` = ?';
     $result = Utility::query($sql, 'i', [$repair_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $data = $xoopsDB->fetchArray($result);
 
-    return $data;
+    return is_array($data) ? $data : [];
 }
 
 //把模組設定項目轉為選項
 function mc2arr($name = '', $def = '', $v_as_k = true, $type = 'option', $other = '', $nl = true)
 {
     global $xoopsModuleConfig;
-    if (is_array($xoopsModuleConfig[$name])) {
-        $arr = $xoopsModuleConfig[$name];
+    $cfg_val = $xoopsModuleConfig[$name] ?? '';
+    if (is_array($cfg_val)) {
+        $arr = $cfg_val;
     } else {
-        $arr = explode(';', $xoopsModuleConfig[$name]);
+        $arr = explode(';', (string) $cfg_val);
     }
 
     $new_arr = mk_arr($arr, $v_as_k);
@@ -124,7 +138,7 @@ function mc2arr($name = '', $def = '', $v_as_k = true, $type = 'option', $other 
     } elseif ('return' === $type) {
         return $new_arr;
     } else {
-        $opt = arr2opt($new_arr, $def, $v_as_k, $other, $nl);
+        $opt = arr2opt($new_arr, $def, $v_as_k, $other);
     }
 
     return $opt;
@@ -132,14 +146,15 @@ function mc2arr($name = '', $def = '', $v_as_k = true, $type = 'option', $other 
 
 function mk_arr($arr = [], $v_as_k = false)
 {
+    $new_arr = [];
     if (is_array($arr)) {
         foreach ($arr as $item) {
             if (empty($item)) {
                 continue;
             }
 
-            if (preg_match('/=/', $item)) {
-                list($k, $v) = explode('=', $item);
+            if (false !== strpos((string) $item, '=')) {
+                list($k, $v) = explode('=', (string) $item, 2);
                 if ($v_as_k) {
                     $k = $v;
                 } elseif ('' == $v) {
@@ -151,8 +166,6 @@ function mk_arr($arr = [], $v_as_k = false)
                 $new_arr[$item] = $item;
             }
         }
-    } else {
-        $new_arr = [];
     }
 
     return $new_arr;
@@ -173,7 +186,9 @@ function arr2opt($arr, $def = '', $v_as_k = false, $other = '')
         }
 
         $selected = (in_array($k, $def_arr)) ? 'selected' : '';
-        $main .= "<option value='$k' $selected $other>$v</option>";
+        $ek       = htmlspecialchars((string) $k, ENT_QUOTES, 'UTF-8');
+        $ev       = htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+        $main .= "<option value='{$ek}' {$selected} {$other}>{$ev}</option>";
     }
 
     return $main;
@@ -187,15 +202,19 @@ function arr2chk($name, $arr, $def = '', $v_as_k = false, $other = '')
     } else {
         $def_arr = [$def];
     }
-    $i = 1;
+    $main  = '';
+    $i     = 1;
+    $ename = htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8');
     foreach ($arr as $k => $v) {
         if ($v_as_k) {
             $k = $v;
         }
 
         $checked = (in_array($k, $def_arr)) ? 'checked' : '';
-        $main .= "<span style='white-space:nowrap;'><input type='checkbox' name='{$name}[]' value='$k' id='{$name}_{$i}' $checked $other>
-        <label for='{$name}_{$i}'>$v</label></span> ";
+        $ek      = htmlspecialchars((string) $k, ENT_QUOTES, 'UTF-8');
+        $ev      = htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+        $main .= "<span style='white-space:nowrap;'><input type='checkbox' name='{$ename}[]' value='{$ek}' id='{$ename}_{$i}' {$checked} {$other}>
+        <label for='{$ename}_{$i}'>{$ev}</label></span> ";
         $i++;
     }
 
@@ -205,15 +224,19 @@ function arr2chk($name, $arr, $def = '', $v_as_k = false, $other = '')
 //把陣列轉為單選項
 function arr2radio($name, $arr, $def = '', $v_as_k = false, $other = '')
 {
-    $i = 1;
+    $main  = '';
+    $i     = 1;
+    $ename = htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8');
     foreach ($arr as $k => $v) {
         if ($v_as_k) {
             $k = $v;
         }
 
         $checked = ($def == $k) ? 'checked' : '';
-        $main .= "<span style='white-space:nowrap;'><input type='radio' name='{$name}' value='$k' id='{$name}_{$i}' $checked $other>
-      <label for='{$name}_{$i}'>$v</label></span> ";
+        $ek      = htmlspecialchars((string) $k, ENT_QUOTES, 'UTF-8');
+        $ev      = htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+        $main .= "<span style='white-space:nowrap;'><input type='radio' name='{$ename}' value='{$ek}' id='{$ename}_{$i}' {$checked} {$other}>
+      <label for='{$ename}_{$i}'>{$ev}</label></span> ";
         $i++;
     }
 

@@ -14,8 +14,7 @@
       </td>
     </tr>
 
-      <{if 'repair_place'|in_array:$unuse_cols}>
-      <{else}>
+      <{if $use_repair_place|default:true}>
         <tr>
           <th scope="row">
             <{$smarty.const._MD_TADREPAIR_PLACE}>
@@ -36,8 +35,7 @@
       </td>
     </tr>
 
-    <{if 'repair_status'|in_array:$unuse_cols}>
-    <{else}>
+    <{if $use_repair_status|default:true}>
       <tr>
         <th nowrap scope="row">
           <{$smarty.const._MD_TADREPAIR_REPAIR_STATUS}>
@@ -48,15 +46,18 @@
       </tr>
     <{/if}>
 
-
-    <tr>
-      <th nowrap scope="row">
-        <{$smarty.const._MD_TADREPAIR_REPAIR_UID}>
-      </th>
-      <td>
-        <{$repair_name|default:''}>
-      </td>
-    </tr>
+      <tr>
+        <th nowrap scope="row">
+          <{$smarty.const._MD_TADREPAIR_REPAIR_UID}>
+        </th>
+        <td>
+        <{if $fixed_link|default:'' || $smarty.session.tad_repair_adm|default:false}>
+          <{$repair_name|default:''}>
+        <{else}>
+          僅管理者可見
+        <{/if}>
+        </td>
+      </tr>
     <tr>
       <th nowrap scope="row">
         <{$smarty.const._MD_TADREPAIR_REPAIR_CONTENT}>
@@ -94,6 +95,7 @@
           </select>
           <input type="hidden" name="repair_sn" value="<{$repair_sn|default:''}>">
           <input type="hidden" name="unit_sn" value="<{$unit_sn|default:''}>">
+          <{$xoops_token|default:''}>
           <button type="submit" name="op" value="move_to_unit" class="btn btn-warning btn-sm btn-xs"><{$smarty.const._MD_TADREPAIR_CHANGE_DEPARTMENT}></button>
         </form>
       <{else}>
@@ -103,7 +105,13 @@
     <tr><th nowrap scope="row"><{$smarty.const._MD_TADREPAIR_FIXED_STATUS}></th><td><{$fixed_status|default:''}></td></tr>
     <tr><th nowrap scope="row"><{$smarty.const._MD_TADREPAIR_FIXED_CONTENT}></th><td><{$fixed_content|default:''}></td></tr>
     <tr><th nowrap scope="row"><{$smarty.const._MD_TADREPAIR_FIXED_DATE}></th><td><{$fixed_date|default:''}></td></tr>
-    <tr><th nowrap scope="row"><{$smarty.const._MD_TADREPAIR_FIXED_UID}></th><td><{$fixed_name|default:''}></td></tr>
+    <tr><th nowrap scope="row"><{$smarty.const._MD_TADREPAIR_FIXED_UID}></th><td>
+        <{if $xoops_isuser|default:false}>
+          <{$fixed_name|default:''}>
+        <{else}>
+          僅登入後可見
+        <{/if}>
+      </td></tr>
     <tr>
       <th nowrap scope="row">
         <{$smarty.const._MD_TADREPAIR_IMG}>

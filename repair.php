@@ -26,18 +26,36 @@ $unit_sn   = Request::getInt('unit_sn');
 switch ($op) {
     //新增資料
     case 'insert_tad_repair':
+        if ('POST' !== $_SERVER['REQUEST_METHOD']) {
+            redirect_header('index.php', 3, _MD_TADREPAIR_NO_PERMISSION);
+        }
+        if (!$GLOBALS['xoopsSecurity']->check()) {
+            redirect_header('index.php', 3, implode('<br>', $GLOBALS['xoopsSecurity']->getErrors()));
+        }
         $repair_sn = insert_tad_repair();
         header("location: index.php?repair_sn=$repair_sn");
         exit;
 
     //更新資料
     case 'update_tad_repair':
+        if ('POST' !== $_SERVER['REQUEST_METHOD']) {
+            redirect_header("index.php?repair_sn=$repair_sn", 3, _MD_TADREPAIR_NO_PERMISSION);
+        }
+        if (!$GLOBALS['xoopsSecurity']->check()) {
+            redirect_header("index.php?repair_sn=$repair_sn", 3, implode('<br>', $GLOBALS['xoopsSecurity']->getErrors()));
+        }
         update_tad_repair($repair_sn);
         header("location: index.php?repair_sn=$repair_sn");
         exit;
 
     //回覆維修單
     case 'update_tad_fixed':
+        if ('POST' !== $_SERVER['REQUEST_METHOD']) {
+            redirect_header("index.php?repair_sn=$repair_sn", 3, _MD_TADREPAIR_NO_PERMISSION);
+        }
+        if (!$GLOBALS['xoopsSecurity']->check()) {
+            redirect_header("index.php?repair_sn=$repair_sn", 3, implode('<br>', $GLOBALS['xoopsSecurity']->getErrors()));
+        }
         update_tad_fixed($repair_sn);
         header("location: index.php?repair_sn=$repair_sn");
         exit;
@@ -46,6 +64,7 @@ switch ($op) {
     case 'tad_repair_form':
         tad_repair_form($repair_sn);
         break;
+
     //輸入表格
     case 'tad_fixed_form':
         tad_fixed_form($repair_sn);
@@ -67,58 +86,40 @@ require_once XOOPS_ROOT_PATH . '/footer.php';
 /*-----------function區--------------*/
 
 //tad_repair編輯表單
-function tad_repair_form($repair_sn = '')
+function tad_repair_form($repair_sn = 0)
 {
-    global $xoopsDB, $xoopsUser, $xoopsTpl, $TadUpFiles, $xoopsModuleConfig;
+    global $xoopsUser, $xoopsTpl, $TadUpFiles, $xoopsModuleConfig;
     if (empty($xoopsUser)) {
         redirect_header('index.php', 3, _MD_TADREPAIR_NEED_LOGIN);
     }
-    $user_uid = ($xoopsUser) ? $xoopsUser->uid() : '';
+    $user_uid  = (int) $xoopsUser->uid();
+    $repair_sn = (int) $repair_sn;
+    $myts      = \MyTextSanitizer::getInstance();
 
     //抓取預設值
     if (!empty($repair_sn)) {
         $DBV = get_tad_repair($repair_sn);
-        if (empty($user_uid) or $user_uid != $DBV['repair_uid']) {
+        if (empty($DBV) || empty($user_uid) || $user_uid !== (int) $DBV['repair_uid']) {
             redirect_header('index.php', 3, _MD_TADREPAIR_NO_PERMISSION);
         }
     } else {
         $DBV = [];
     }
 
-    //預設值設定
+    //設定欄位預設值
+    $repair_sn      = !isset($DBV['repair_sn']) ? $repair_sn : (int) $DBV['repair_sn'];
+    $repair_title   = !isset($DBV['repair_title']) ? '' : $myts->htmlSpecialChars((string) $DBV['repair_title']);
+    $repair_place   = !isset($DBV['repair_place']) ? '' : $myts->htmlSpecialChars((string) $DBV['repair_place']);
+    $repair_content = !isset($DBV['repair_content']) ? '' : $myts->htmlSpecialChars((string) $DBV['repair_content']);
+    $repair_status  = !isset($DBV['repair_status']) ? '' : (string) $DBV['repair_status'];
+    $unit_sn        = !isset($DBV['unit_sn']) ? 0 : (int) $DBV['unit_sn'];
+    $fixed_status   = !isset($DBV['fixed_status']) ? '' : (string) $DBV['fixed_status'];
 
-    //設定「repair_sn」欄位預設值
-    $repair_sn = (!isset($DBV['repair_sn'])) ? $repair_sn : $DBV['repair_sn'];
-
-    //設定「repair_title」欄位預設值
-    $repair_title = (!isset($DBV['repair_title'])) ? null : $DBV['repair_title'];
-
-    //設定「repair_place」欄位預設值
-    $repair_place = (!isset($DBV['repair_place'])) ? null : $DBV['repair_place'];
-
-    //設定「repair_content」欄位預設值
-    $repair_content = (!isset($DBV['repair_content'])) ? '' : $DBV['repair_content'];
-
-    //設定「repair_date」欄位預設值
-    $repair_date = (!isset($DBV['repair_date'])) ? date('Y-m-d H:i:s') : $DBV['repair_date'];
-
-    //設定「repair_status」欄位預設值
-    $repair_status = (!isset($DBV['repair_status'])) ? '' : $DBV['repair_status'];
-
-    //設定「repair_uid」欄位預設值
-    $repair_uid = (!isset($DBV['repair_uid'])) ? $user_uid : $DBV['repair_uid'];
-
-    //設定「unit_sn」欄位預設值
-    $unit_sn = (!isset($DBV['unit_sn'])) ? '' : $DBV['unit_sn'];
-
-    //設定「fixed_status」欄位預設值
-    $fixed_status = (!isset($DBV['fixed_status'])) ? '' : $DBV['fixed_status'];
     if (_MD_TADREPAIR_REPAIRED == $fixed_status) {
         redirect_header('index.php', 3, _MD_TADREPAIR_CANT_MODIFY);
     }
 
-    $op = (empty($repair_sn)) ? 'insert_tad_repair' : 'update_tad_repair';
-    //$op="replace_tad_repair";
+    $op = empty($repair_sn) ? 'insert_tad_repair' : 'update_tad_repair';
 
     $FormValidator = new FormValidator('#myForm', true);
     $FormValidator->render();
@@ -128,7 +129,9 @@ function tad_repair_form($repair_sn = '')
         redirect_header('index.php', 3, _MD_TADREPAIR_NEED_UNIT);
     }
 
-    $xoopsTpl->assign('PHP_SELF', $_SERVER['PHP_SELF']);
+    $unuse_cols = isset($xoopsModuleConfig['unuse_cols']) ? (array) $xoopsModuleConfig['unuse_cols'] : [];
+
+    $xoopsTpl->assign('PHP_SELF', 'repair.php');
     $xoopsTpl->assign('unit_sn_menu_options', $unit_menu_options);
     $xoopsTpl->assign('repair_title', $repair_title);
     $xoopsTpl->assign('repair_place', $repair_place);
@@ -138,8 +141,11 @@ function tad_repair_form($repair_sn = '')
     $xoopsTpl->assign('op', $op);
     $xoopsTpl->assign('repair_form_title', _MD_TAD_REPAIR_FORM);
     $xoopsTpl->assign('mode', 'repair_form');
-
-    $xoopsTpl->assign('unuse_cols', $xoopsModuleConfig['unuse_cols']);
+    $xoopsTpl->assign('unuse_cols', $unuse_cols);
+    $xoopsTpl->assign('use_repair_content', !in_array('repair_content', $unuse_cols, true));
+    $xoopsTpl->assign('use_repair_place', !in_array('repair_place', $unuse_cols, true));
+    $xoopsTpl->assign('use_repair_status', !in_array('repair_status', $unuse_cols, true));
+    $xoopsTpl->assign('xoops_token', $GLOBALS['xoopsSecurity']->getTokenHTML());
 
     //上傳表單（enctype='multipart/form-data'）
     $TadUpFiles->set_col('repair_sn', $repair_sn);
@@ -148,7 +154,7 @@ function tad_repair_form($repair_sn = '')
 }
 
 //取得tad_repair_unit分類選單的選項（單層選單）
-function get_tad_repair_unit_menu_options($default_unit_sn = '0')
+function get_tad_repair_unit_menu_options($default_unit_sn = 0)
 {
     global $xoopsDB;
     $sql    = 'SELECT `unit_sn`, `unit_title` FROM `' . $xoopsDB->prefix('tad_repair_unit') . '` ORDER BY `unit_sn`';
@@ -156,8 +162,10 @@ function get_tad_repair_unit_menu_options($default_unit_sn = '0')
 
     $option = '';
     while (list($unit_sn, $unit_title) = $xoopsDB->fetchRow($result)) {
-        $selected = ($unit_sn == $default_unit_sn) ? "selected='selected'" : '';
-        $option .= "<option value=$unit_sn $selected>{$unit_title}</option>";
+        $unit_sn    = (int) $unit_sn;
+        $selected   = ($unit_sn == (int) $default_unit_sn) ? "selected='selected'" : '';
+        $unit_title = htmlspecialchars((string) $unit_title, ENT_QUOTES, 'UTF-8');
+        $option .= "<option value='{$unit_sn}' {$selected}>{$unit_title}</option>";
     }
 
     return $option;
@@ -170,22 +178,22 @@ function insert_tad_repair()
     if (empty($xoopsUser)) {
         redirect_header('index.php', 3, _MD_TADREPAIR_NEED_LOGIN);
     }
-    //取得使用者編號
-    $uid = ($xoopsUser) ? $xoopsUser->uid() : '';
+    $uid = (int) $xoopsUser->uid();
 
-    $repair_title   = (string) $_POST['repair_title'];
-    $repair_place   = (string) $_POST['repair_place'];
-    $repair_content = (string) $_POST['repair_content'];
-    $repair_status  = (string) $_POST['repair_status'];
+    $repair_title   = Request::getString('repair_title', '', 'POST');
+    $repair_place   = Request::getString('repair_place', '', 'POST');
+    $repair_content = Request::getString('repair_content', '', 'POST');
+    $repair_status  = Request::getString('repair_status', '', 'POST');
 
-    $arr = explode(';', $xoopsModuleConfig['fixed_status']);
-    // die(var_export($arr));
-    if (false !== mb_strpos($arr[0], '=')) {
-        $status       = explode('=', $arr[0]);
-        $fixed_status = $status[1];
+    $fixed_status_cfg = isset($xoopsModuleConfig['fixed_status']) ? (string) $xoopsModuleConfig['fixed_status'] : '';
+    $arr              = explode(';', $fixed_status_cfg);
+    if (isset($arr[0]) && false !== mb_strpos($arr[0], '=')) {
+        $status       = explode('=', $arr[0], 2);
+        $fixed_status = $status[1] ?? '';
     } else {
-        $fixed_status = $arr[0];
+        $fixed_status = $arr[0] ?? '';
     }
+
     $today     = date('Y-m-d H:i:s', xoops_getUserTimestamp(time()));
     $today_chk = date('Y-m-d H:i', xoops_getUserTimestamp(time()));
 
@@ -196,64 +204,16 @@ function insert_tad_repair()
         redirect_header("index.php?repair_sn=$repair_sn", 3, _MD_TADREPAIR_DONT_REPEAT);
     }
 
-    $unit_sn = empty($_POST['unit_sn']) ? '1' : $_POST['unit_sn'];
+    $unit_sn = Request::getInt('unit_sn', 0, 'POST');
+    if (empty($unit_sn)) {
+        $unit_sn = 1;
+    }
 
     $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_repair') . '` (`repair_title`, `repair_place`, `repair_content` , `repair_date` , `repair_status` , `repair_uid` , `unit_sn` , `fixed_date`, `fixed_status` , `fixed_content`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
-    Utility::query($sql, 'sssssiisss', [(string) $repair_title, (string) $repair_place, (string) $repair_content, (string) $today, (string) $repair_status, $uid, $unit_sn, '', $fixed_status, '']) or Utility::web_error($sql, __FILE__, __LINE__);
+    Utility::query($sql, 'sssssiisss', [$repair_title, $repair_place, $repair_content, $today, $repair_status, $uid, $unit_sn, null, $fixed_status, '']) or Utility::web_error($sql, __FILE__, __LINE__);
 
     //取得最後新增資料的流水編號
     $repair_sn = $xoopsDB->getInsertId();
-
-    $TadUpFiles->set_col('repair_sn', $repair_sn);
-    $TadUpFiles->upload_file('repair_img', 1280, 550, null, $repair_title, true);
-
-    $unit_sn = (int) $_POST['unit_sn'];
-    $unit    = unit_admin_arr();
-    $msg     = '';
-
-    $repair_name = \XoopsUser::getUnameFromId($uid, 1);
-    if (empty($repair_name)) {
-        $repair_name = \XoopsUser::getUnameFromId($uid, 0);
-    }
-
-    $title = sprintf(_MD_TADREPAIR_MAIL_TITLE, $today, $repair_title);
-    //把填報詳細內容也放入 MAIL
-    $content = sprintf(_MD_TADREPAIR_MAIL_CONTENT, $repair_name, $today, $repair_title, nl2br($repair_content) .
-        "<br> <a href='" . XOOPS_URL . "/modules/tad_repair/index.php?repair_sn={$repair_sn}'>" . XOOPS_URL . "/modules/tad_repair/index.php?repair_sn={$repair_sn}</a>");
-    foreach ($unit[$unit_sn] as $uid) {
-        $msg .= SendEmail($uid, $title, $content) . '<br>';
-    }
-    redirect_header("index.php?repair_sn=$repair_sn", 3, $msg);
-}
-
-//更新tad_repair某一筆資料
-function update_tad_repair($repair_sn = '')
-{
-    global $xoopsDB, $xoopsUser, $TadUpFiles;
-    if (empty($xoopsUser)) {
-        redirect_header('index.php', 3, _MD_TADREPAIR_NEED_LOGIN);
-    }
-    //取得使用者編號
-    $uid = ($xoopsUser) ? $xoopsUser->uid() : '';
-
-    $repair_content = (string) $_POST['repair_content'];
-    $repair_place   = (string) $_POST['repair_place'];
-    $repair_title   = (string) $_POST['repair_title'];
-    $repair_status  = (string) $_POST['repair_status'];
-    $unit_sn        = (int) $_POST['unit_sn'];
-
-    $today = date('Y-m-d H:i:s', xoops_getUserTimestamp(time()));
-
-    $sql = 'UPDATE `' . $xoopsDB->prefix('tad_repair') . '` SET
-    `repair_title` = ?,
-    `repair_place` = ?,
-    `repair_content` = ?,
-    `repair_date` = ?,
-    `repair_status` = ?,
-    `repair_uid` = ?,
-    `unit_sn` = ?
-    WHERE `repair_sn` = ?';
-    Utility::query($sql, 'sssssiii', [$repair_title, $repair_place, $repair_content, $today, $repair_status, $uid, $unit_sn, $repair_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $TadUpFiles->set_col('repair_sn', $repair_sn);
     $TadUpFiles->upload_file('repair_img', 1280, 550, null, $repair_title, true);
@@ -266,96 +226,141 @@ function update_tad_repair($repair_sn = '')
         $repair_name = \XoopsUser::getUnameFromId($uid, 0);
     }
 
-    $title   = sprintf(_MD_TADREPAIR_MAIL_UPDATE_TITLE, $today, $repair_title);
-    $content = sprintf(_MD_TADREPAIR_MAIL_UPDATE_CONTENT, $repair_name, $today, $repair_title, "<a href='" . XOOPS_URL . "/modules/tad_repair/index.php?repair_sn={$repair_sn}'>" . XOOPS_URL . "/modules/tad_repair/index.php?repair_sn={$repair_sn}</a>");
-    foreach ($unit[$unit_sn] as $uid) {
-        $msg .= SendEmail($uid, $title, $content) . '<br>';
+    $safe_title   = htmlspecialchars($repair_title, ENT_QUOTES, 'UTF-8');
+    $safe_content = nl2br(htmlspecialchars($repair_content, ENT_QUOTES, 'UTF-8'));
+    $safe_name    = htmlspecialchars((string) $repair_name, ENT_QUOTES, 'UTF-8');
+
+    $title   = sprintf(_MD_TADREPAIR_MAIL_TITLE, $today, $repair_title);
+    $content = sprintf(_MD_TADREPAIR_MAIL_CONTENT, $safe_name, $today, $safe_title, $safe_content .
+        "<br> <a href='" . XOOPS_URL . "/modules/tad_repair/index.php?repair_sn={$repair_sn}'>" . XOOPS_URL . "/modules/tad_repair/index.php?repair_sn={$repair_sn}</a>");
+    if (!empty($unit[$unit_sn]) && is_array($unit[$unit_sn])) {
+        foreach ($unit[$unit_sn] as $admin_uid) {
+            $msg .= SendEmail($admin_uid, $title, $content) . '<br>';
+        }
     }
     redirect_header("index.php?repair_sn=$repair_sn", 3, $msg);
 
     return $repair_sn;
 }
 
-//tad_repair編輯表單
-function tad_fixed_form($repair_sn = '')
+//更新tad_repair某一筆資料
+function update_tad_repair($repair_sn = 0)
 {
-    global $xoopsUser, $xoopsTpl, $TadUpFiles;
-    //include_once(XOOPS_ROOT_PATH."/class/xoopsformloader.php");
-    //include_once(XOOPS_ROOT_PATH."/class/xoopseditor/xoopseditor.php");
+    global $xoopsDB, $xoopsUser, $TadUpFiles;
     if (empty($xoopsUser)) {
         redirect_header('index.php', 3, _MD_TADREPAIR_NEED_LOGIN);
     }
-    $user_uid = ($xoopsUser) ? $xoopsUser->uid() : '';
+    $uid       = (int) $xoopsUser->uid();
+    $repair_sn = (int) $repair_sn;
+
+    // 伺服器端資料級權限與狀態檢查
+    $DBV = get_tad_repair($repair_sn);
+    if (empty($DBV) || $uid !== (int) $DBV['repair_uid']) {
+        redirect_header('index.php', 3, _MD_TADREPAIR_NO_PERMISSION);
+    }
+    if (_MD_TADREPAIR_REPAIRED == $DBV['fixed_status']) {
+        redirect_header("index.php?repair_sn=$repair_sn", 3, _MD_TADREPAIR_CANT_MODIFY);
+    }
+
+    $repair_content = Request::getString('repair_content', '', 'POST');
+    $repair_place   = Request::getString('repair_place', '', 'POST');
+    $repair_title   = Request::getString('repair_title', '', 'POST');
+    $repair_status  = Request::getString('repair_status', '', 'POST');
+    $unit_sn        = Request::getInt('unit_sn', 0, 'POST');
+    if (empty($unit_sn)) {
+        $unit_sn = (int) $DBV['unit_sn'];
+    }
+
+    $today = date('Y-m-d H:i:s', xoops_getUserTimestamp(time()));
+
+    $sql = 'UPDATE `' . $xoopsDB->prefix('tad_repair') . '` SET
+    `repair_title` = ?,
+    `repair_place` = ?,
+    `repair_content` = ?,
+    `repair_date` = ?,
+    `repair_status` = ?,
+    `unit_sn` = ?
+    WHERE `repair_sn` = ?';
+    Utility::query($sql, 'sssssii', [$repair_title, $repair_place, $repair_content, $today, $repair_status, $unit_sn, $repair_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
+
+    $TadUpFiles->set_col('repair_sn', $repair_sn);
+    $TadUpFiles->upload_file('repair_img', 1280, 550, null, $repair_title, true);
+
+    $unit = unit_admin_arr();
+    $msg  = '';
+
+    $repair_name = \XoopsUser::getUnameFromId($uid, 1);
+    if (empty($repair_name)) {
+        $repair_name = \XoopsUser::getUnameFromId($uid, 0);
+    }
+
+    $safe_title = htmlspecialchars($repair_title, ENT_QUOTES, 'UTF-8');
+    $safe_name  = htmlspecialchars((string) $repair_name, ENT_QUOTES, 'UTF-8');
+
+    $title   = sprintf(_MD_TADREPAIR_MAIL_UPDATE_TITLE, $today, $repair_title);
+    $content = sprintf(_MD_TADREPAIR_MAIL_UPDATE_CONTENT, $safe_name, $today, $safe_title, "<a href='" . XOOPS_URL . "/modules/tad_repair/index.php?repair_sn={$repair_sn}'>" . XOOPS_URL . "/modules/tad_repair/index.php?repair_sn={$repair_sn}</a>");
+    if (!empty($unit[$unit_sn]) && is_array($unit[$unit_sn])) {
+        foreach ($unit[$unit_sn] as $admin_uid) {
+            $msg .= SendEmail($admin_uid, $title, $content) . '<br>';
+        }
+    }
+    redirect_header("index.php?repair_sn=$repair_sn", 3, $msg);
+
+    return $repair_sn;
+}
+
+//tad_repair回覆表單
+function tad_fixed_form($repair_sn = 0)
+{
+    global $xoopsUser, $xoopsTpl, $TadUpFiles;
+    if (empty($xoopsUser)) {
+        redirect_header('index.php', 3, _MD_TADREPAIR_NEED_LOGIN);
+    }
+    $user_uid  = (int) $xoopsUser->uid();
+    $repair_sn = (int) $repair_sn;
+    $myts      = \MyTextSanitizer::getInstance();
 
     //取得各單位的管理員陣列
     $unit_admin_arr = unit_admin_arr();
 
     //抓取預設值
-    if (!empty($repair_sn)) {
-        $DBV     = get_tad_repair($repair_sn);
-        $unit_sn = $DBV['unit_sn'];
-        if (!empty($DBV['fixed_uid']) and !in_array($user_uid, $unit_admin_arr[$unit_sn])) {
-            redirect_header('index.php', 3, _MD_TADREPAIR_NO_PERMISSION);
-        }
-    } else {
-        $DBV = [];
+    if (empty($repair_sn)) {
+        redirect_header('index.php', 3, _MD_TADREPAIR_NO_DATA);
+    }
+    $DBV = get_tad_repair($repair_sn);
+    if (empty($DBV)) {
+        redirect_header('index.php', 3, _MD_TADREPAIR_NO_DATA);
     }
 
-    //預設值設定
-
-    //設定「repair_sn」欄位預設值
-    $repair_sn = (!isset($DBV['repair_sn'])) ? $repair_sn : $DBV['repair_sn'];
-
-    //設定「repair_title」欄位預設值
-    $repair_title = (!isset($DBV['repair_title'])) ? null : $DBV['repair_title'];
-
-    //設定「repair_content」欄位預設值
-    $repair_content = (!isset($DBV['repair_content'])) ? '' : $DBV['repair_content'];
-
-    //設定「repair_date」欄位預設值
-    $repair_date = (!isset($DBV['repair_date'])) ? date('Y-m-d H:i:s') : $DBV['repair_date'];
-
-    //設定「repair_status」欄位預設值
-    $repair_status = (!isset($DBV['repair_status'])) ? '' : $DBV['repair_status'];
-
-    //設定「unit_sn」欄位預設值
-    $unit_sn = (!isset($DBV['unit_sn'])) ? '' : $DBV['unit_sn'];
-
-    //設定「fixed_uid」欄位預設值
-    $user_uid  = ($xoopsUser) ? $xoopsUser->uid() : '';
-    $fixed_uid = (!isset($DBV['fixed_uid'])) ? $user_uid : $DBV['fixed_uid'];
-
-    //設定「fixed_date」欄位預設值
-    $fixed_date = (!isset($DBV['fixed_date'])) ? date('Y-m-d H:i:s') : $DBV['fixed_date'];
-
-    //設定「fixed_status」欄位預設值
-    $fixed_status = (!isset($DBV['fixed_status'])) ? '' : $DBV['fixed_status'];
-
-    //設定「fixed_content」欄位預設值
-    $fixed_content = (!isset($DBV['fixed_content'])) ? '' : $DBV['fixed_content'];
-
-    //取得各單位的管理員陣列
-    $unit_admin_arr = unit_admin_arr();
-    if (!in_array($user_uid, $unit_admin_arr[$unit_sn])) {
+    $unit_sn = (int) $DBV['unit_sn'];
+    if (!isset($unit_admin_arr[$unit_sn]) || !in_array($user_uid, $unit_admin_arr[$unit_sn], true)) {
         redirect_header('index.php', 3, _MD_TADREPAIR_NOT_ADMIN);
     }
+
+    $repair_sn      = (int) $DBV['repair_sn'];
+    $repair_title   = $myts->htmlSpecialChars((string) $DBV['repair_title']);
+    $repair_content = $myts->displayTarea((string) $DBV['repair_content'], 0, 0, 0, 0, 1);
+    $repair_status  = $myts->htmlSpecialChars((string) $DBV['repair_status']);
+    $fixed_status   = (string) $DBV['fixed_status'];
+    $fixed_content  = $myts->htmlSpecialChars((string) $DBV['fixed_content']);
 
     $FormValidator = new FormValidator('#myForm', true);
     $FormValidator->render();
 
-    $repair_content = nl2br($repair_content);
-    $unit           = Tools::get_tad_repair_unit($unit_sn);
+    $unit       = Tools::get_tad_repair_unit($unit_sn);
+    $unit_title = $myts->htmlSpecialChars((string) ($unit['unit_title'] ?? ''));
 
-    $xoopsTpl->assign('PHP_SELF', $_SERVER['PHP_SELF']);
+    $xoopsTpl->assign('PHP_SELF', 'repair.php');
     $xoopsTpl->assign('repair_title', $repair_title);
     $xoopsTpl->assign('repair_content', $repair_content);
     $xoopsTpl->assign('repair_status', $repair_status);
-    $xoopsTpl->assign('unit_title', $unit['unit_title']);
+    $xoopsTpl->assign('unit_title', $unit_title);
     $xoopsTpl->assign('fixed_status', mc2arr('fixed_status', $fixed_status));
     $xoopsTpl->assign('fixed_content', $fixed_content);
     $xoopsTpl->assign('repair_sn', $repair_sn);
     $xoopsTpl->assign('fixed_form_title', _MD_TAD_FIXED_FORM);
     $xoopsTpl->assign('mode', 'fixed_form');
+    $xoopsTpl->assign('xoops_token', $GLOBALS['xoopsSecurity']->getTokenHTML());
 
     //上傳表單（enctype='multipart/form-data'）
     $TadUpFiles->set_col('fixed_sn', $repair_sn);
@@ -364,17 +369,28 @@ function tad_fixed_form($repair_sn = '')
 }
 
 //更新處理狀態
-function update_tad_fixed($repair_sn = '')
+function update_tad_fixed($repair_sn = 0)
 {
     global $xoopsDB, $xoopsUser, $TadUpFiles;
     if (empty($xoopsUser)) {
         redirect_header('index.php', 3, _MD_TADREPAIR_NEED_LOGIN);
     }
-    //取得使用者編號
-    $uid = ($xoopsUser) ? $xoopsUser->uid() : '';
+    $uid       = (int) $xoopsUser->uid();
+    $repair_sn = (int) $repair_sn;
 
-    $fixed_content = (string) $_POST['fixed_content'];
-    $fixed_status  = (string) $_POST['fixed_status'];
+    // 伺服器端資料級權限驗證：須為該報修單所屬單位管理員
+    $DBV = get_tad_repair($repair_sn);
+    if (empty($DBV)) {
+        redirect_header('index.php', 3, _MD_TADREPAIR_NO_DATA);
+    }
+    $unit_sn        = (int) $DBV['unit_sn'];
+    $unit_admin_arr = unit_admin_arr();
+    if (!isset($unit_admin_arr[$unit_sn]) || !in_array($uid, $unit_admin_arr[$unit_sn], true)) {
+        redirect_header('index.php', 3, _MD_TADREPAIR_NOT_ADMIN);
+    }
+
+    $fixed_content = Request::getString('fixed_content', '', 'POST');
+    $fixed_status  = Request::getString('fixed_status', '', 'POST');
 
     $today = date('Y-m-d H:i:s', xoops_getUserTimestamp(time()));
 
@@ -386,11 +402,6 @@ function update_tad_fixed($repair_sn = '')
     WHERE `repair_sn` = ?';
     Utility::query($sql, 'isssi', [$uid, $today, $fixed_status, $fixed_content, $repair_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    $DBV = get_tad_repair($repair_sn);
-
-    $unit_sn = $DBV['unit_sn'];
-    $msg     = '';
-
     $fixed_name = \XoopsUser::getUnameFromId($uid, 1);
     if (empty($fixed_name)) {
         $fixed_name = \XoopsUser::getUnameFromId($uid, 0);
@@ -399,8 +410,11 @@ function update_tad_fixed($repair_sn = '')
     $TadUpFiles->set_col('fixed_sn', $repair_sn);
     $TadUpFiles->upload_file('fixed_img', 1280, 550, null, $fixed_content, true);
 
+    $safe_title = htmlspecialchars((string) $DBV['repair_title'], ENT_QUOTES, 'UTF-8');
+    $safe_name  = htmlspecialchars((string) $fixed_name, ENT_QUOTES, 'UTF-8');
+
     $title   = sprintf(_MD_TADREPAIR_MAIL_FIXED_TITLE, $today, $DBV['repair_title']);
-    $content = sprintf(_MD_TADREPAIR_MAIL_FIXED_CONTENT, $fixed_name, $today, $DBV['repair_title'], "<a href='" . XOOPS_URL . "/modules/tad_repair/index.php?repair_sn={$repair_sn}'>" . XOOPS_URL . "/modules/tad_repair/index.php?repair_sn={$repair_sn}</a>");
+    $content = sprintf(_MD_TADREPAIR_MAIL_FIXED_CONTENT, $safe_name, $today, $safe_title, "<a href='" . XOOPS_URL . "/modules/tad_repair/index.php?repair_sn={$repair_sn}'>" . XOOPS_URL . "/modules/tad_repair/index.php?repair_sn={$repair_sn}</a>");
 
     $msg = SendEmail($DBV['repair_uid'], $title, $content);
 

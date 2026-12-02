@@ -12,6 +12,7 @@ define('_MD_TADREPAIR_REPORT_TOTAL', Tools::text_replace('資料共計'));
 define('_MD_TADREPAIR_REPORT_TOTAL2', Tools::text_replace('筆'));
 
 define('_MD_TADREPAIR_JUMP_TO', Tools::text_replace('選擇後會自動跳轉頁面：'));
+define('_MD_TADREPAIR_FILTER', Tools::text_replace('篩選'));
 define('_MD_TADREPAIR_REPAIR_SN', Tools::text_replace('編號'));
 define('_MD_TADREPAIR_REPAIR_TITLE', Tools::text_replace('報修內容'));
 define('_MD_TADREPAIR_REPAIR_CONTENT', Tools::text_replace('詳細說明'));

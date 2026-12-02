@@ -12,7 +12,8 @@ CREATE TABLE `tad_repair` (
   `fixed_status` varchar(255) NOT NULL default '' COMMENT '處理狀況',
   `fixed_content` text NOT NULL COMMENT '回覆內容',
 PRIMARY KEY (`repair_sn`),
-KEY (`unit_sn`)
+KEY `unit_sn` (`unit_sn`),
+KEY `idx_repair_date` (`repair_date`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8;
 
 CREATE TABLE `tad_repair_unit` (
@@ -39,5 +40,6 @@ CREATE TABLE `tad_repair_files_center` (
   `upload_date` datetime NULL COMMENT '上傳時間',
   `uid` mediumint(8) unsigned NOT NULL default 0 COMMENT '上傳者',
   `tag` varchar(255) NOT NULL default '' COMMENT '註記',
-PRIMARY KEY (`files_sn`)
+PRIMARY KEY (`files_sn`),
+KEY `idx_col` (`col_name`(191), `col_sn`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8;

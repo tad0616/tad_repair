@@ -2,6 +2,8 @@
 
 namespace XoopsModules\Tad_repair;
 
+defined('XOOPS_ROOT_PATH') || exit('Restricted access');
+
 /*
 Update Class Definition
 
@@ -175,16 +177,67 @@ class Update
     public static function update_blank_status()
     {
         global $xoopsDB, $xoopsModuleConfig;
-        $arr = explode(';', $xoopsModuleConfig['fixed_status']);
-        if (false !== mb_strpos('=', $arr[0])) {
-            $status = explode('=', $arr[0]);
+        $fixed_status_cfg = (string) ($xoopsModuleConfig['fixed_status'] ?? '');
+        if ('' === $fixed_status_cfg) {
+            return true;
+        }
+        $arr = explode(';', $fixed_status_cfg);
+        if (false !== mb_strpos($arr[0], '=')) {
+            $status       = explode('=', $arr[0], 2);
             $fixed_status = $status[1];
         } else {
             $fixed_status = $arr[0];
         }
 
-        $sql = 'UPDATE ' . $xoopsDB->prefix('tad_repair') . " SET `fixed_status` ='{$fixed_status}' WHERE `fixed_status`=''";
+        $fixed_status_esc = $xoopsDB->escape($fixed_status);
+        $sql              = 'UPDATE `' . $xoopsDB->prefix('tad_repair') . "` SET `fixed_status` = '{$fixed_status_esc}' WHERE `fixed_status` = ''";
         $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL, 3, $xoopsDB->error());
+
+        return true;
+    }
+
+    //檢查 tad_repair 是否有 idx_repair_date 索引
+    public static function chk_idx_repair_date()
+    {
+        global $xoopsDB;
+        $sql    = 'SHOW INDEX FROM `' . $xoopsDB->prefix('tad_repair') . "` WHERE Key_name = 'idx_repair_date'";
+        $result = $xoopsDB->query($sql);
+        if ($result && $xoopsDB->getRowsNum($result) > 0) {
+            return false;
+        }
+
+        return true;
+    }
+
+    //新增 tad_repair.repair_date 索引
+    public static function go_idx_repair_date()
+    {
+        global $xoopsDB;
+        $sql = 'ALTER TABLE `' . $xoopsDB->prefix('tad_repair') . '` ADD INDEX `idx_repair_date` (`repair_date`)';
+        $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin', 30, $xoopsDB->error());
+
+        return true;
+    }
+
+    //檢查 tad_repair_files_center 是否有 idx_col 索引
+    public static function chk_idx_files_col()
+    {
+        global $xoopsDB;
+        $sql    = 'SHOW INDEX FROM `' . $xoopsDB->prefix('tad_repair_files_center') . "` WHERE Key_name = 'idx_col'";
+        $result = $xoopsDB->query($sql);
+        if ($result && $xoopsDB->getRowsNum($result) > 0) {
+            return false;
+        }
+
+        return true;
+    }
+
+    //新增 tad_repair_files_center(col_name, col_sn) 複合索引
+    public static function go_idx_files_col()
+    {
+        global $xoopsDB;
+        $sql = 'ALTER TABLE `' . $xoopsDB->prefix('tad_repair_files_center') . '` ADD INDEX `idx_col` (`col_name`(191), `col_sn`)';
+        $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin', 30, $xoopsDB->error());
 
         return true;
     }

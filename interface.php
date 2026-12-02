@@ -1,5 +1,8 @@
 <?php
 use XoopsModules\Tad_repair\Tools;
+
+defined('XOOPS_ROOT_PATH') || exit('Restricted access');
+
 if (!class_exists('XoopsModules\Tad_repair\Tools')) {
     require XOOPS_ROOT_PATH . '/modules/tad_repair/preloads/autoloader.php';
 }
