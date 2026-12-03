@@ -39,6 +39,12 @@ function xoops_module_update_tad_repair(&$module, $old_version)
         Update::go_fc_tag();
     }
 
+    //舊版日期欄位為 NOT NULL，新增報修時寫入 NULL 會失敗，改為允許 NULL
+    $need_date_null = Update::chk_date_null();
+    if (!empty($need_date_null)) {
+        Update::go_date_null($need_date_null);
+    }
+
     //補齊查詢索引
     if (Update::chk_idx_repair_date()) {
         Update::go_idx_repair_date();

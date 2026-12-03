@@ -241,4 +241,50 @@ class Update
 
         return true;
     }
+
+    //檢查舊版資料表的日期欄位是否仍為 NOT NULL（回傳需修正的欄位）
+    public static function chk_date_null()
+    {
+        global $xoopsDB;
+        $cols = [
+            'tad_repair'              => ['repair_date', 'fixed_date'],
+            'tad_repair_files_center' => ['upload_date'],
+        ];
+        $need = [];
+        foreach ($cols as $table => $fields) {
+            foreach ($fields as $field) {
+                $sql    = 'SHOW COLUMNS FROM `' . $xoopsDB->prefix($table) . '` LIKE ' . $xoopsDB->quoteString($field);
+                $result = $xoopsDB->query($sql);
+                if (!$result) {
+                    continue;
+                }
+                $row = $xoopsDB->fetchArray($result);
+                if (!empty($row) && 'NO' === $row['Null']) {
+                    $need[$table][] = $field;
+                }
+            }
+        }
+
+        return $need;
+    }
+
+    //將日期欄位改為允許 NULL（與 sql/mysql.sql 一致）
+    public static function go_date_null(array $need)
+    {
+        global $xoopsDB;
+        $comments = [
+            'repair_date' => '報修日期',
+            'fixed_date'  => '回覆日期',
+            'upload_date' => '上傳時間',
+        ];
+        foreach ($need as $table => $fields) {
+            foreach ($fields as $field) {
+                $comment = $xoopsDB->quoteString($comments[$field] ?? '');
+                $sql     = 'ALTER TABLE `' . $xoopsDB->prefix($table) . "` MODIFY `{$field}` datetime NULL COMMENT {$comment}";
+                $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin', 30, $xoopsDB->error());
+            }
+        }
+
+        return true;
+    }
 }
