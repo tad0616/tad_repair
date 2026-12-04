@@ -8,7 +8,14 @@ use XoopsModules\Tad_repair\Tools;
 require __DIR__ . '/header.php';
 $xoopsOption['template_main'] = 'tad_repair_index.tpl';
 require_once XOOPS_ROOT_PATH . '/header.php';
-if (Tools::can_repair() === false) {
+
+/*-----------執行動作判斷區----------*/
+$op        = Request::getString('op');
+$repair_sn = Request::getInt('repair_sn');
+$unit_sn   = Request::getInt('unit_sn');
+
+// 單位人員回覆由 tad_fixed_form()、update_tad_fixed() 以單位管理員身分驗證，不受可通報群組限制
+if (!in_array($op, ['tad_fixed_form', 'update_tad_fixed'], true) && Tools::can_repair() === false) {
     if (empty($xoopsModuleConfig['repair_group'])) {
         $error = _MD_TADREPAIR_NEED_SETUP;
     } else {
@@ -17,11 +24,6 @@ if (Tools::can_repair() === false) {
     redirect_header(XOOPS_URL . '/modules/tad_repair/index.php', 10, $error);
 }
 $TadUpFiles = new TadUpFiles('tad_repair');
-
-/*-----------執行動作判斷區----------*/
-$op        = Request::getString('op');
-$repair_sn = Request::getInt('repair_sn');
-$unit_sn   = Request::getInt('unit_sn');
 
 switch ($op) {
     //新增資料
