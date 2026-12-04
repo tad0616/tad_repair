@@ -1,10 +1,12 @@
-Tad Repair 3.02 (released 2026-12-02)
+Tad Repair 3.02 (released 2026-12-04)
 ====================================
 1. Strengthened frontend/backend permission checks, form security tokens, and output escaping.
 2. Changed backend delete actions to POST requests and enhanced monthly Excel report permission checks and streaming download.
 3. Fixed site search column error and list page column display issues.
 4. Added compatibility support for PHP 8.3–8.5 and Smarty 3–5.
 5. Optimized repair list, pending block, and monthly report queries, and added database indexes.
+6. Fixed the "fixed date cannot be null" error when adding a repair on sites upgraded from older versions.
+7. Fixed unit administrators being unable to reply to repairs when not in the allowed reporting groups.
 
 Tad Repair 3.01 (released 2025-05-14)
 ====================================
