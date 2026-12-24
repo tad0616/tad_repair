@@ -119,6 +119,11 @@ function delete_tad_repair($repair_sn = 0)
     if (empty($repair_sn)) {
         return;
     }
-    $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_repair') . '` WHERE `repair_sn` =?';
+    $attachments = tad_repair_files();
+    $sql         = 'DELETE FROM `' . $xoopsDB->prefix('tad_repair') . '` WHERE `repair_sn` =?';
     Utility::query($sql, 'i', [$repair_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
+
+    //報修與回覆的附件一併刪除
+    $attachments->item('repair_sn', $repair_sn)->deleteAll(force: true);
+    $attachments->item('fixed_sn', $repair_sn)->deleteAll(force: true);
 }

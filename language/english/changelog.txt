@@ -1,7 +1,8 @@
-Tad Repair 3.03 (unreleased)
+Tad Repair 3.03 (released 2026-12-24)
 ====================================
 1. Attachments now use the new attachment tool, which requires TadTools 4.1.3 or later.
 2. When a file is not accepted, the report or reply is still saved and the message says which file has the problem.
+3. Fixed attachments being left behind when a report is deleted in the administration area.
 
 Tad Repair 3.02 (released 2026-12-04)
 ====================================

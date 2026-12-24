@@ -16,7 +16,7 @@ $modversion['image']       = "images/logo_{$lang}.png";
 $modversion['dirname']     = basename(__DIR__);
 
 //---模組狀態資訊---//
-$modversion['release_date']        = '2026-12-04';
+$modversion['release_date']        = '2026-12-24'; // 3.03 釋出
 $modversion['module_website_url']  = 'https://tad0616.net/';
 $modversion['module_website_name'] = _MI_TAD_WEB;
 $modversion['module_status']       = 'release';
