@@ -4,7 +4,7 @@ global $xoopsConfig;
 
 //---模組基本資訊---//
 $modversion['name']        = _MI_TADREPAIR_NAME;
-$modversion['version']     = (isset($_SESSION['xoops_version']) && $_SESSION['xoops_version'] >= 20511) ? '3.0.2-Stable' : '3.02';
+$modversion['version']     = (isset($_SESSION['xoops_version']) && $_SESSION['xoops_version'] >= 20511) ? '3.0.3-Stable' : '3.03';
 $modversion['description'] = _MI_TADREPAIR_DESC;
 $modversion['author']      = _MI_TADREPAIR_AUTHOR;
 $modversion['credits']     = _MI_TADREPAIR_CREDITS;
@@ -24,6 +24,7 @@ $modversion['author_website_url']  = 'https://tad0616.net/';
 $modversion['author_website_name'] = _MI_TAD_WEB;
 $modversion['min_php']             = 8.3;
 $modversion['min_xoops']           = '2.5.11';
+$modversion['min_tadtools']        = '4.1.3';
 
 //---paypal資訊---//
 $modversion['paypal'] = [

@@ -1,9 +1,34 @@
 <?php
+use XoopsModules\Tadtools\TadFiles;
+use XoopsModules\Tadtools\TadFiles\TadFilesException;
 use XoopsModules\Tadtools\Utility;
 
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
 /********************* 自訂函數 *********************/
+//附件工具，檔案都從 index.php 下載；TadTools 版本不足時提示升級
+function tad_repair_files()
+{
+    if (!class_exists(TadFiles::class)) {
+        xoops_loadLanguage('main', 'tad_repair');
+        redirect_header(XOOPS_URL . '/', 5, _MD_TADREPAIR_NEED_TADTOOLS);
+    }
+
+    return TadFiles::module('tad_repair', downloadPage: XOOPS_URL . '/modules/tad_repair/index.php');
+}
+
+//儲存附件；有檔案不符規定時，其他檔案仍會存入，並回傳要顯示的說明
+function tad_repair_save_files($col_name, $repair_sn, $field, $description)
+{
+    try {
+        tad_repair_files()->item($col_name, $repair_sn)->saveForm($field, maxWidth: 1280, thumbWidth: 550, description: $description);
+    } catch (TadFilesException $e) {
+        return TadFiles::escape($e->getMessage()) . '<br>';
+    }
+
+    return '';
+}
+
 /**
  * @param string $name
  * @return array

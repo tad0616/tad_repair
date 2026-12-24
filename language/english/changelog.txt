@@ -1,3 +1,8 @@
+Tad Repair 3.03 (unreleased)
+====================================
+1. Attachments now use the new attachment tool, which requires TadTools 4.1.3 or later.
+2. When a file is not accepted, the report or reply is still saved and the message says which file has the problem.
+
 Tad Repair 3.02 (released 2026-12-04)
 ====================================
 1. Strengthened frontend/backend permission checks, form security tokens, and output escaping.

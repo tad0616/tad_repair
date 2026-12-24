@@ -2,7 +2,6 @@
 use Xmf\Request;
 use XoopsModules\Tadtools\BootstrapTable;
 use XoopsModules\Tadtools\FooTable;
-use XoopsModules\Tadtools\TadUpFiles;
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tad_repair\Tools;
 
@@ -23,8 +22,7 @@ $files_sn     = Request::getInt('files_sn');
 switch ($op) {
     //下載檔案
     case 'tufdl':
-        $TadUpFiles = new TadUpFiles('tad_repair');
-        $TadUpFiles->add_file_counter($files_sn, false, true);
+        tad_repair_files()->downloadOrRedirect($files_sn, force: true);
         exit;
 
     case 'move_to_unit':
@@ -318,16 +316,9 @@ function show_one_tad_repair($repair_sn = '')
 
     //return $main;
 
-    $TadUpFiles = new TadUpFiles('tad_repair');
-    $TadUpFiles->set_col('repair_sn', $repair_sn);
-    $show_files = $TadUpFiles->show_files();
-    $xoopsTpl->assign('show_files', $show_files);
-    //上傳表單name, 是否縮圖, 顯示模式 (filename、small), 顯示描述, 顯示下載次數, 數量限制, 自訂路徑, 加密, 自動播放時間(0 or 3000)
-    //show_files($upname="",$thumb=true,$show_mode="",$show_description=false,$show_dl=false,$limit=NULL,$path=NULL,$hash=false,$playSpeed=5000)
-
-    $TadUpFiles->set_col('fixed_sn', $repair_sn);
-    $show_fixed = $TadUpFiles->show_files();
-    $xoopsTpl->assign('show_fixed', $show_fixed);
+    $attachments = tad_repair_files();
+    $xoopsTpl->assign('show_files', $attachments->item('repair_sn', $repair_sn)->render('thumb'));
+    $xoopsTpl->assign('show_fixed', $attachments->item('fixed_sn', $repair_sn)->render('thumb'));
 }
 
 function move_to_unit($repair_sn, $new_unit_sn)
