@@ -10,6 +10,12 @@ defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 function tad_repair_files()
 {
     if (!class_exists(TadFiles::class)) {
+        $autoloader = XOOPS_ROOT_PATH . '/modules/tadtools/preloads/autoloader.php';
+        if (is_file($autoloader)) {
+            require $autoloader;
+        }
+    }
+    if (!class_exists(TadFiles::class)) {
         xoops_loadLanguage('main', 'tad_repair');
         redirect_header(XOOPS_URL . '/', 5, _MD_TADREPAIR_NEED_TADTOOLS);
     }
